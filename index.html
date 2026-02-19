@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ZarroClient UI</title>
+  <style>
+    :root{
+      --bg:#070a0f;
+      --panel:#0b1220cc;
+      --panel2:#0a1120;
+      --stroke:#1a2b45;
+      --text:#d9e6ff;
+      --muted:#8ea7c7;
+      --accent:#3aa0ff;
+      --accent2:#7c3cff;
+      --good:#45d68a;
+      --shadow: 0 24px 70px rgba(0,0,0,.55);
+      --radius:14px;
+      --radius2:18px;
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--font);
+      color:var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% 15%, rgba(58,160,255,.22), transparent 55%),
+        radial-gradient(900px 600px at 85% 18%, rgba(124,60,255,.16), transparent 60%),
+        radial-gradient(900px 600px at 60% 90%, rgba(69,214,138,.08), transparent 65%),
+        linear-gradient(180deg, #05070c, #060a12 40%, #05070c);
+      overflow:hidden;
+    }
+
+    /* --------- tiny loader window --------- */
+    .center{
+      position:fixed; inset:0;
+      display:grid; place-items:center;
+      padding:24px;
+    }
+    .card{
+      width: 420px;
+      border-radius: var(--radius2);
+      background: linear-gradient(180deg, rgba(15,26,45,.75), rgba(10,16,30,.55));
+      border:1px solid rgba(26,43,69,.7);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      overflow:hidden;
+      position:relative;
+    }
+    .card::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background: radial-gradient(800px 120px at 35% 0%, rgba(58,160,255,.22), transparent 60%),
+                  radial-gradient(700px 120px at 75% 0%, rgba(124,60,255,.18), transparent 60%);
+      pointer-events:none;
+    }
+    .cardHeader{
+      padding:18px 18px 10px;
+      display:flex; align-items:center; justify-content:space-between;
+      position:relative;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px;
+      font-weight:700;
+      letter-spacing:.3px;
+    }
+    .dot{
+      width:10px; height:10px; border-radius:99px;
+      background: radial-gradient(circle at 30% 30%, #ffffff, var(--accent));
+      box-shadow: 0 0 0 4px rgba(58,160,255,.12), 0 0 20px rgba(58,160,255,.35);
+    }
+    .tiny{
+      font-size:12px; color:rgba(255,255,255,.55);
+    }
+    .cardBody{ padding:14px 18px 18px; position:relative;}
+    .keyRow{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:10px;
+    }
+    .input{
+      height:46px;
+      border-radius: 12px;
+      background: rgba(5,8,15,.6);
+      border:1px solid rgba(26,43,69,.9);
+      color:var(--text);
+      padding:0 14px;
+      outline:none;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.03);
+    }
+    .input::placeholder{color:rgba(142,167,199,.6)}
+    .btn{
+      height:46px;
+      border-radius: 12px;
+      border:1px solid rgba(58,160,255,.55);
+      background: linear-gradient(180deg, rgba(58,160,255,.22), rgba(58,160,255,.08));
+      color:var(--text);
+      font-weight:650;
+      letter-spacing:.2px;
+      cursor:pointer;
+      position:relative;
+      overflow:hidden;
+    }
+    .btn::after{
+      content:"";
+      position:absolute; inset:-2px;
+      background: radial-gradient(220px 90px at 30% 20%, rgba(255,255,255,.16), transparent 55%);
+      transform: translateX(-25%);
+      transition: transform .45s ease;
+      pointer-events:none;
+    }
+    .btn:hover::after{ transform: translateX(0%); }
+    .btn:disabled{
+      opacity:.7; cursor:not-allowed;
+      border-color: rgba(26,43,69,.8);
+      background: rgba(8,12,20,.55);
+    }
+
+    .progressWrap{
+      height:10px;
+      border-radius:999px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(26,43,69,.8);
+      overflow:hidden;
+    }
+    .bar{
+      height:100%;
+      width:0%;
+      background: linear-gradient(90deg, rgba(58,160,255,.85), rgba(124,60,255,.75));
+      box-shadow: 0 0 18px rgba(58,160,255,.35);
+      border-radius:999px;
+      transition: width .12s linear;
+    }
+    .hint{
+      margin-top:10px;
+      font-size:12px;
+      color:rgba(142,167,199,.75);
+      line-height:1.35;
+    }
+
+    /* --------- main window --------- */
+    .app{
+      width: 980px;
+      height: 580px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(10,16,30,.72), rgba(6,10,18,.62));
+      border:1px solid rgba(26,43,69,.8);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      overflow:hidden;
+      display:none;
+    }
+    .topbar{
+      height:56px;
+      display:flex;
+      align-items:center;
+      padding:0 14px;
+      gap:14px;
+      border-bottom:1px solid rgba(26,43,69,.65);
+      background: linear-gradient(180deg, rgba(255,255,255,.04), transparent);
+    }
+    .topTabs{
+      display:flex; gap:8px;
+      margin-left:6px;
+    }
+    .tab{
+      height:34px;
+      padding:0 12px;
+      border-radius: 10px;
+      border:1px solid rgba(26,43,69,.75);
+      background: rgba(5,8,15,.45);
+      color:rgba(217,230,255,.82);
+      display:flex; align-items:center;
+      cursor:pointer;
+      user-select:none;
+      font-size:13px;
+    }
+    .tab.active{
+      border-color: rgba(58,160,255,.55);
+      background: linear-gradient(180deg, rgba(58,160,255,.20), rgba(58,160,255,.07));
+      color: var(--text);
+      box-shadow: 0 0 0 4px rgba(58,160,255,.10);
+    }
+    .spacer{flex:1}
+    .iconBtn{
+      width:34px; height:34px;
+      border-radius:10px;
+      border:1px solid rgba(26,43,69,.75);
+      background: rgba(5,8,15,.45);
+      display:grid; place-items:center;
+      color:rgba(217,230,255,.7);
+      cursor:pointer;
+    }
+    .iconBtn:hover{ border-color: rgba(58,160,255,.35); color:rgba(217,230,255,.9); }
+
+    .content{
+      display:grid;
+      grid-template-columns: 220px 1fr;
+      height: calc(100% - 56px);
+    }
+    .sidebar{
+      padding:14px 12px;
+      border-right:1px solid rgba(26,43,69,.65);
+      background: rgba(4,7,13,.35);
+    }
+    .sideBrand{
+      padding:10px 10px 14px;
+      display:flex; align-items:center; gap:10px;
+      color:rgba(217,230,255,.9);
+      font-weight:800;
+      letter-spacing:.4px;
+    }
+    .navGroup{ margin-top:10px; }
+    .navTitle{
+      font-size:11px;
+      color:rgba(142,167,199,.65);
+      padding:10px 10px 6px;
+      text-transform:uppercase;
+      letter-spacing:.12em;
+    }
+    .navItem{
+      height:38px;
+      border-radius:12px;
+      padding:0 10px;
+      display:flex; align-items:center; gap:10px;
+      color:rgba(217,230,255,.78);
+      cursor:pointer;
+      border:1px solid transparent;
+      user-select:none;
+    }
+    .navItem:hover{
+      background: rgba(255,255,255,.04);
+      border-color: rgba(26,43,69,.55);
+    }
+    .navItem.active{
+      background: rgba(58,160,255,.10);
+      border-color: rgba(58,160,255,.35);
+      color: rgba(217,230,255,.95);
+    }
+    .badge{
+      margin-left:auto;
+      font-size:11px;
+      padding:3px 8px;
+      border-radius:999px;
+      border:1px solid rgba(26,43,69,.7);
+      background: rgba(5,8,15,.35);
+      color: rgba(142,167,199,.85);
+    }
+
+    .main{
+      padding:16px;
+    }
+    .panel{
+      height:100%;
+      border-radius:16px;
+      border:1px solid rgba(26,43,69,.65);
+      background: rgba(5,8,15,.35);
+      overflow:hidden;
+      display:grid;
+      grid-template-rows: auto 1fr;
+    }
+    .panelHead{
+      padding:14px 14px 10px;
+      border-bottom:1px solid rgba(26,43,69,.55);
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .panelHead h3{
+      margin:0;
+      font-size:14px;
+      letter-spacing:.2px;
+      color:rgba(217,230,255,.92);
+    }
+    .panelBody{
+      padding:14px;
+      overflow:auto;
+    }
+    .section{
+      border-radius:14px;
+      border:1px solid rgba(26,43,69,.6);
+      background: rgba(6,10,18,.45);
+      padding:14px;
+      margin-bottom:12px;
+    }
+    .sectionTitle{
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:8px;
+    }
+    .sectionTitle b{ font-size:13px; color:rgba(217,230,255,.92); }
+    .sectionTitle span{ font-size:12px; color:rgba(142,167,199,.75); }
+    .desc{
+      margin:0 0 12px;
+      color:rgba(142,167,199,.85);
+      font-size:13px;
+      line-height:1.4;
+    }
+
+    .row{
+      display:flex; gap:10px; align-items:center;
+    }
+    .smallBtn{
+      height:40px;
+      padding:0 12px;
+      border-radius: 12px;
+      border:1px solid rgba(26,43,69,.75);
+      background: rgba(5,8,15,.45);
+      color:rgba(217,230,255,.86);
+      cursor:pointer;
+      font-weight:650;
+    }
+    .smallBtn.primary{
+      border-color: rgba(58,160,255,.55);
+      background: linear-gradient(180deg, rgba(58,160,255,.18), rgba(58,160,255,.06));
+      box-shadow: 0 0 0 4px rgba(58,160,255,.08);
+    }
+    .smallBtn:disabled{opacity:.7; cursor:not-allowed}
+    .kbd{
+      font-size:12px;
+      color:rgba(142,167,199,.8);
+      margin-left:auto;
+      display:flex; align-items:center; gap:6px;
+    }
+    .kbd code{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      background: rgba(255,255,255,.05);
+      border:1px solid rgba(26,43,69,.65);
+      padding:2px 7px;
+      border-radius:8px;
+      color:rgba(217,230,255,.9);
+    }
+
+    /* --------- menu overlay (neverlose-like vibe) --------- */
+    .menuOverlay{
+      position:fixed; inset:0;
+      display:none;
+      place-items:center;
+      pointer-events:none;
+    }
+    .menu{
+      width: 1060px;
+      height: 610px;
+      border-radius: 18px;
+      border:1px solid rgba(26,43,69,.8);
+      background: linear-gradient(180deg, rgba(8,12,20,.75), rgba(6,10,18,.62));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      overflow:hidden;
+      pointer-events:auto;
+      display:grid;
+      grid-template-columns: 240px 1fr;
+    }
+    .menuLeft{
+      border-right:1px solid rgba(26,43,69,.65);
+      background: rgba(4,7,13,.35);
+      padding:14px 12px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .menuTitle{
+      display:flex; align-items:center; gap:10px;
+      font-weight:900;
+      letter-spacing:.6px;
+      padding:10px 10px 12px;
+      color:rgba(217,230,255,.95);
+    }
+    .menuNav .navItem{ height:40px; }
+    .menuMain{
+      padding:16px;
+      display:grid;
+      grid-template-rows:auto 1fr;
+      gap:12px;
+    }
+    .menuTopRow{
+      display:flex; gap:10px; align-items:center;
+    }
+    .pill{
+      height:36px;
+      padding:0 12px;
+      border-radius: 12px;
+      border:1px solid rgba(26,43,69,.75);
+      background: rgba(5,8,15,.45);
+      color:rgba(217,230,255,.82);
+      display:flex; align-items:center;
+      font-size:13px;
+    }
+    .menuGrid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+      overflow:auto;
+      padding-right:2px;
+    }
+
+    /* toggle switch */
+    .toggle{
+      width:42px; height:24px;
+      border-radius:999px;
+      border:1px solid rgba(26,43,69,.75);
+      background: rgba(255,255,255,.05);
+      position:relative;
+      cursor:pointer;
+      flex:0 0 auto;
+    }
+    .toggle::after{
+      content:"";
+      width:18px; height:18px;
+      border-radius:999px;
+      background: rgba(217,230,255,.75);
+      position:absolute; top:50%; left:3px;
+      transform: translateY(-50%);
+      transition: all .18s ease;
+      box-shadow: 0 8px 18px rgba(0,0,0,.35);
+    }
+    .toggle.on{
+      border-color: rgba(58,160,255,.55);
+      background: rgba(58,160,255,.12);
+    }
+    .toggle.on::after{
+      left: calc(100% - 21px);
+      background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(58,160,255,.75));
+      box-shadow: 0 10px 22px rgba(58,160,255,.25);
+    }
+    .setting{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:10px 10px;
+      border-radius:12px;
+      border:1px solid rgba(26,43,69,.55);
+      background: rgba(5,8,15,.35);
+      margin-top:8px;
+    }
+    .setting b{ font-size:13px; }
+    .setting span{ font-size:12px; color:rgba(142,167,199,.75); }
+    .setting .meta{
+      display:flex; flex-direction:column; gap:2px;
+    }
+
+    /* toast (left of screen) */
+    .toastHost{
+      position:fixed;
+      left:18px;
+      top:18px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      z-index:9999;
+      pointer-events:none;
+    }
+    .toast{
+      width: 340px;
+      border-radius: 14px;
+      border:1px solid rgba(26,43,69,.75);
+      background: linear-gradient(180deg, rgba(12,18,32,.78), rgba(6,10,18,.62));
+      box-shadow: 0 18px 50px rgba(0,0,0,.45);
+      backdrop-filter: blur(10px);
+      padding:12px 12px;
+      display:flex; gap:10px;
+      transform: translateX(-12px);
+      opacity:0;
+      animation: toastIn .25s ease forwards;
+    }
+    @keyframes toastIn{
+      to{ transform: translateX(0); opacity:1; }
+    }
+    .toast .status{
+      width:10px; height:10px; border-radius:99px;
+      margin-top:4px;
+      background: radial-gradient(circle at 30% 30%, #ffffff, var(--good));
+      box-shadow: 0 0 0 4px rgba(69,214,138,.10), 0 0 22px rgba(69,214,138,.22);
+      flex:0 0 auto;
+    }
+    .toast b{ font-size:13px; display:block; margin-bottom:2px;}
+    .toast p{ margin:0; font-size:12px; color:rgba(142,167,199,.85); line-height:1.35;}
+
+    /* utilities */
+    .hidden{ display:none !important; }
+  </style>
+</head>
+<body>
+  <div class="toastHost" id="toastHost"></div>
+
+  <!-- Key / Loader -->
+  <div class="center" id="screenKey">
+    <div class="card">
+      <div class="cardHeader">
+        <div class="brand"><span class="dot"></span> ZarroClient <span class="tiny">private</span></div>
+        <div class="tiny" id="clock">ready</div>
+      </div>
+      <div class="cardBody">
+        <div class="keyRow">
+          <input class="input" id="keyInput" placeholder="Enter access key" autocomplete="off" />
+          <button class="btn" id="btnActivate">Activate</button>
+          <div class="progressWrap hidden" id="progressWrap"><div class="bar" id="bar"></div></div>
+        </div>
+        <div class="hint">
+          Мини-окно, премиум-минимал. После активации появятся вкладки и описания.<br/>
+          Хоткей для панели: <b>Insert</b> (можно поменять в коде).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div class="center">
+    <div class="app" id="app">
+      <div class="topbar">
+        <div class="brand"><span class="dot"></span> ZarroClient</div>
+
+        <div class="topTabs">
+          <div class="tab active" data-top="vime">VimeWorld</div>
+          <div class="tab" data-top="mc">Minecraft</div>
+          <div class="tab" data-top="buy">Buy key</div>
+        </div>
+
+        <div class="spacer"></div>
+        <div class="iconBtn" title="Settings">⚙</div>
+        <div class="iconBtn" title="Search">⌕</div>
+      </div>
+
+      <div class="content">
+        <aside class="sidebar">
+          <div class="sideBrand">
+            <span class="dot"></span> Modules
+          </div>
+
+          <div class="navGroup">
+            <div class="navTitle">Quick</div>
+            <div class="navItem active" data-side="overview">Overview <span class="badge">pro</span></div>
+            <div class="navItem" data-side="status">Status</div>
+          </div>
+
+          <div class="navGroup">
+            <div class="navTitle">System</div>
+            <div class="navItem" data-side="configs">Configs</div>
+            <div class="navItem" data-side="about">About</div>
+          </div>
+        </aside>
+
+        <main class="main">
+          <div class="panel">
+            <div class="panelHead">
+              <h3 id="panelTitle">VimeWorld</h3>
+              <div class="kbd"><span>Hotkey:</span> <code>Insert</code></div>
+            </div>
+            <div class="panelBody" id="panelBody">
+              <!-- filled by JS -->
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu Overlay -->
+  <div class="menuOverlay" id="menuOverlay">
+    <div class="menu">
+      <div class="menuLeft">
+        <div class="menuTitle"><span class="dot"></span> ZarroClient</div>
+
+        <div class="menuNav">
+          <div class="navItem active" data-menu="reach">Reach</div>
+          <div class="navItem" data-menu="velocity">Velocity</div>
+          <div class="navItem" data-menu="clicker">Clicker</div>
+          <div class="navItem" data-menu="other">Other</div>
+        </div>
+      </div>
+
+      <div class="menuMain">
+        <div class="menuTopRow">
+          <div class="pill">Save</div>
+          <div class="pill">Profiles</div>
+          <div class="spacer"></div>
+          <div class="pill" style="opacity:.8">Premium UI</div>
+        </div>
+
+        <div class="menuGrid" id="menuGrid">
+          <!-- filled by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (s)=>document.querySelector(s);
+    const $$ = (s)=>Array.from(document.querySelectorAll(s));
+
+    // clock-ish status
+    setInterval(()=> {
+      const d = new Date();
+      $('#clock').textContent = d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    }, 500);
+
+    const screenKey = $('#screenKey');
+    const app = $('#app');
+    const btnActivate = $('#btnActivate');
+    const keyInput = $('#keyInput');
+    const progressWrap = $('#progressWrap');
+    const bar = $('#bar');
+
+    function toast(title, message){
+      const host = $('#toastHost');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.innerHTML = `
+        <div class="status"></div>
+        <div>
+          <b>${title}</b>
+          <p>${message}</p>
+        </div>
+      `;
+      host.appendChild(el);
+      setTimeout(()=> {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(-10px)';
+        el.style.transition = 'all .25s ease';
+      }, 3200);
+      setTimeout(()=> el.remove(), 3600);
+    }
+
+    function runFakeProcess(ms=5000){
+      return new Promise((resolve)=>{
+        progressWrap.classList.remove('hidden');
+        bar.style.width = '0%';
+        const start = performance.now();
+        const tick = () => {
+          const t = performance.now() - start;
+          const p = Math.min(1, t / ms);
+          bar.style.width = (p*100).toFixed(1) + '%';
+          if(p < 1) requestAnimationFrame(tick);
+          else {
+            setTimeout(()=> {
+              progressWrap.classList.add('hidden');
+              resolve();
+            }, 250);
+          }
+        };
+        requestAnimationFrame(tick);
+      });
+    }
+
+    btnActivate.addEventListener('click', async ()=>{
+      btnActivate.disabled = true;
+      btnActivate.textContent = 'Activating…';
+      await runFakeProcess(1800);
+      // show app
+      screenKey.style.display = 'none';
+      app.style.display = 'block';
+      toast('ZarroClient', 'Activated. Press INSERT to open panel.');
+      btnActivate.textContent = 'Activate';
+      btnActivate.disabled = false;
+    });
+
+    // Top tabs content
+    const panelTitle = $('#panelTitle');
+    const panelBody = $('#panelBody');
+
+    const topPages = {
+      vime: {
+        title: 'VimeWorld',
+        desc: 'Minimal premium launcher panel. This is a UI prototype: description + action button.',
+        btn: 'Enable',
+        action: async ()=>{
+          toast('ZarroClient', 'Preparing module…');
+          await runFakeProcess(5000);
+          toast('ZarroClient', 'Ready. Press INSERT to open panel.');
+        }
+      },
+      mc: {
+        title: 'Minecraft',
+        desc: 'Second tab with the same structure: short description and one premium action.',
+        btn: 'Enable',
+        action: async ()=>{
+          toast('ZarroClient', 'Starting…');
+          await runFakeProcess(5000);
+          toast('ZarroClient', 'Done. Press INSERT to open panel.');
+        }
+      },
+      buy: {
+        title: 'Buy key',
+        desc: 'Opens the purchase page in your browser.',
+        btn: 'Open website',
+        action: ()=>{
+          window.open('https://deadwords1.github.io/zarro/', '_blank', 'noopener,noreferrer');
+          toast('ZarroClient', 'Website opened.');
+        }
+      }
+    };
+
+    function renderTop(key){
+      const p = topPages[key];
+      panelTitle.textContent = p.title;
+      panelBody.innerHTML = `
+        <div class="section">
+          <div class="sectionTitle">
+            <b>${p.title}</b>
+            <span>Premium • Minimal</span>
+          </div>
+          <p class="desc">${p.desc}</p>
+          <div class="row">
+            <button class="smallBtn primary" id="doAction">${p.btn}</button>
+            <div class="kbd"><span>Panel:</span> <code>Insert</code></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="sectionTitle">
+            <b>Notes</b>
+            <span>UI only</span>
+          </div>
+          <p class="desc">
+            Тут можешь добавить любые блоки/настройки, но оставляем премиум-минимал.
+          </p>
+        </div>
+      `;
+      $('#doAction').addEventListener('click', async ()=>{
+        const btn = $('#doAction');
+        btn.disabled = true;
+        await p.action();
+        btn.disabled = false;
+      });
+    }
+
+    $$('.tab').forEach(t=>{
+      t.addEventListener('click', ()=>{
+        $$('.tab').forEach(x=>x.classList.remove('active'));
+        t.classList.add('active');
+        renderTop(t.dataset.top);
+      });
+    });
+
+    renderTop('vime');
+
+    // Menu overlay hotkey (Insert / I)
+    const menuOverlay = $('#menuOverlay');
+    let menuOpen = false;
+
+    function setMenu(open){
+      menuOpen = open;
+      menuOverlay.style.display = open ? 'grid' : 'none';
+    }
+
+    document.addEventListener('keydown', (e)=>{
+      if(e.code === 'Insert' || e.key.toLowerCase() === 'i'){
+        setMenu(!menuOpen);
+      }
+      if(e.key === 'Escape' && menuOpen) setMenu(false);
+    });
+
+    // Menu categories content
+    const menuGrid = $('#menuGrid');
+
+    function makeBlock(title, items){
+      const div = document.createElement('div');
+      div.className = 'section';
+      div.innerHTML = `
+        <div class="sectionTitle">
+          <b>${title}</b>
+          <span>Settings</span>
+        </div>
+        ${items.map(i=>`
+          <div class="setting">
+            <div class="meta">
+              <b>${i.name}</b>
+              <span>${i.hint}</span>
+            </div>
+            <div class="spacer"></div>
+            <div class="toggle ${i.on ? 'on':''}" data-toggle></div>
+          </div>
+        `).join('')}
+      `;
+      return div;
+    }
+
+    const menuPages = {
+      reach: [
+        makeBlock('Reach', [
+          {name:'Enable', hint:'Main toggle', on:true},
+          {name:'Dynamic', hint:'Auto mode', on:false},
+          {name:'Safe limits', hint:'Clamp values', on:true}
+        ]),
+        makeBlock('Advanced', [
+          {name:'Smoothing', hint:'Visual smooth', on:true},
+          {name:'Profiles', hint:'Preset system', on:false},
+          {name:'Debug', hint:'Logs', on:false}
+        ])
+      ],
+      velocity: [
+        makeBlock('Velocity', [
+          {name:'Enable', hint:'Main toggle', on:true},
+          {name:'Adaptive', hint:'Auto adjust', on:true},
+          {name:'Latency mode', hint:'Low delay', on:false}
+        ]),
+        makeBlock('Filters', [
+          {name:'Ignore spikes', hint:'Stability', on:true},
+          {name:'Clamp', hint:'Safety', on:true},
+          {name:'Experimental', hint:'Beta', on:false}
+        ])
+      ],
+      clicker: [
+        makeBlock('Clicker', [
+          {name:'Enable', hint:'Main toggle', on:false},
+          {name:'Randomize', hint:'Human-like', on:true},
+          {name:'Burst', hint:'Short bursts', on:false}
+        ]),
+        makeBlock('Quality', [
+          {name:'Sound', hint:'Feedback', on:false},
+          {name:'Overlay', hint:'Indicators', on:true},
+          {name:'Hotkeys', hint:'Bindings', on:true}
+        ])
+      ],
+      other: [
+        makeBlock('Other', [
+          {name:'Theme', hint:'Dark premium', on:true},
+          {name:'Blur', hint:'Glass effect', on:true},
+          {name:'Glow', hint:'Soft neon', on:true}
+        ]),
+        makeBlock('System', [
+          {name:'Autostart', hint:'Launch with OS', on:false},
+          {name:'Updates', hint:'Stable channel', on:true},
+          {name:'Safe mode', hint:'Fallback UI', on:false}
+        ])
+      ]
+    };
+
+    function renderMenu(key){
+      menuGrid.innerHTML = '';
+      menuPages[key].forEach(el=>menuGrid.appendChild(el));
+      // toggle behavior
+      menuGrid.querySelectorAll('[data-toggle]').forEach(t=>{
+        t.addEventListener('click', ()=> t.classList.toggle('on'));
+      });
+    }
+
+    $$('.menuNav .navItem').forEach(i=>{
+      i.addEventListener('click', ()=>{
+        $$('.menuNav .navItem').forEach(x=>x.classList.remove('active'));
+        i.classList.add('active');
+        renderMenu(i.dataset.menu);
+      });
+    });
+
+    renderMenu('reach');
+  </script>
+</body>
+</html>
